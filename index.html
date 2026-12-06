@@ -37,7 +37,7 @@ button:disabled{opacity:.55;cursor:wait}
 <p class="sub">ใส่รูปและคำอวยพร แล้วส่งลิ้งให้แฟนแตะเล่นได้เลย</p>
 
 <label for="to">ชื่อคนที่จะรับ</label>
-<input id="to" type="text" maxlength="40" placeholder="เช่น อ้วน">
+<input id="to" type="text" maxlength="40" placeholder="เช่น มาย">
 
 <label for="from">ชื่อของคุณ (ไม่ใส่ก็ได้)</label>
 <input id="from" type="text" maxlength="40" placeholder="เช่น เวฟ">
@@ -65,7 +65,7 @@ button:disabled{opacity:.55;cursor:wait}
 
 <script>
 // ใส่ค่าจาก Supabase > Project Settings > API
-const CFG = { url: "https://skswioapoumlxcmobmas.supabase.co/rest/v1/", key: "sb_publishable_e1qK2REo8jRb30wANcsQtQ_ziGUzzBb" };
+const CFG = { url: "https://skswioapoumlxcmobmas.supabase.co", key: "sb_publishable_e1qK2REo8jRb30wANcsQtQ_ziGUzzBb" };
 const $ = id => document.getElementById(id);
 const blobs = [];
 const msg = t => { $("msg").textContent = t || ""; };
