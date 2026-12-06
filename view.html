@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลูกแก้วหิมะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--green:#1f5a3d;--red:#c8323c;--cream:#fff6e5;--olive:#b5a62a;--ink:#3b2a22}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Mali","Sarabun",sans-serif;color:var(--ink);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+background:repeating-linear-gradient(90deg,rgba(200,50,60,.5) 0 14px,transparent 14px 64px),repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 6px,transparent 6px 32px),var(--green)}
+.deco{position:fixed;font-size:2rem;pointer-events:none;user-select:none}
+.globe-wrap{width:min(78vw,320px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dome{position:relative;width:100%;aspect-ratio:1;border-radius:50% 50% 44% 44%/58% 58% 42% 42%;overflow:hidden;border:4px solid rgba(255,255,255,.85);background:#cfe6ee}
+.dome img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .35s}
+.dome canvas{position:absolute;inset:0;width:100%;height:100%}
+.dome::after{content:"";position:absolute;left:10%;top:8%;width:24%;height:34%;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.65),transparent);transform:rotate(-25deg)}
+.base{margin:-8px -6% 0;border-radius:18px 18px 26px 26px;background:#fff;padding:7px 7px 14px;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.band{background:var(--olive);border-radius:12px;color:#fff;text-align:center;letter-spacing:.35em;font-size:1.3rem;padding:6px 0}
+.shake{animation:shake .7s}
+@keyframes shake{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg) translateX(-6px)}30%{transform:rotate(8deg) translateX(6px)}45%{transform:rotate(-6deg)}60%{transform:rotate(5deg)}80%{transform:rotate(-2deg)}}
+.tip{color:#fff;font-size:.95rem}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 24px;background:var(--red);color:#fff;cursor:pointer}
+button:focus-visible,.globe-wrap:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cardBg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px}
+#cardBg.on{display:flex}
+.card{position:relative;width:min(100%,380px);max-height:86vh;overflow:auto;background:var(--cream);border-radius:16px;padding:40px 24px 24px;border:3px solid var(--olive)}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:var(--red);border-radius:12px 12px 0 0}
+.card h2{margin:0 0 10px;font-size:1.3rem}
+.card p{white-space:pre-wrap;line-height:1.7;margin:0 0 14px}
+.card .from{text-align:right;font-weight:600}
+#status{color:#fff;padding:20px;text-align:center}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="deco" style="left:6%;top:8%">🎄</div>
+<div class="deco" style="right:7%;top:12%">⭐</div>
+<div class="deco" style="left:9%;bottom:10%">🧦</div>
+<div class="deco" style="right:8%;bottom:12%">🎁</div>
+
+<div id="status">กำลังเปิด...</div>
+
+<div id="stage" style="display:none;flex-direction:column;align-items:center;gap:18px">
+  <div class="globe-wrap" id="globe" role="button" tabindex="0" aria-label="แตะเพื่อเขย่าลูกแก้วและเปลี่ยนรูป">
+    <div class="dome"><img id="photo" alt="รูปในลูกแก้ว"><canvas id="snow"></canvas></div>
+    <div class="base"><div class="band">♞&#xFE0E; ✦ ♞&#xFE0E; ✦ ♞&#xFE0E;</div></div>
+  </div>
+  <div class="tip">แตะที่ลูกแก้วเพื่อเขย่า</div>
+  <button id="openCard">เปิดการ์ดคำอวยพร 💌</button>
+</div>
+
+<div id="cardBg"><div class="card" role="dialog" aria-modal="true">
+  <h2 id="cTo"></h2><p id="cMsg"></p><p class="from" id="cFrom"></p>
+  <button id="closeCard">ปิดการ์ด</button>
+</div></div>
+
+<script>
+// ใส่ค่าชุดเดียวกับในไฟล์ index.html
+const CFG = { url: "https://ejurmpfgxpabzhztyoqz.supabase.co", key: "sb_publishable_KXD6BoZtRbbaOOXHoDI5SA__biYKeyb" };
+const $ = id => document.getElementById(id);
+const id = new URLSearchParams(location.search).get("id");
+let n = 0, idx = 0, boost = 0;
+const photoUrl = i => `${CFG.url}/storage/v1/object/public/photos/${id}/${i}.jpg`;
+
+async function load() {
+  if (!id || CFG.url.startsWith("YOUR_")) return fail();
+  try {
+    const r = await fetch(`${CFG.url}/rest/v1/rpc/get_snowglobe`, {
+      method: "POST",
+      headers: { apikey: CFG.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_id: id })
+    });
+    const d = r.ok ? await r.json() : [];
+    if (!d.length) return fail();
+    const g = d[0]; n = g.photo_count;
+    for (let i = 0; i < n; i++) new Image().src = photoUrl(i);
+    $("photo").src = photoUrl(0);
+    $("cTo").textContent = "ถึง " + g.to_name;
+    $("cMsg").textContent = g.message;
+    $("cFrom").textContent = g.from_name ? "จาก " + g.from_name : "";
+    $("status").style.display = "none"; $("stage").style.display = "flex";
+    snow();
+  } catch (_) { fail(); }
+}
+function fail() { $("status").textContent = "ลิ้งนี้หมดอายุแล้วหรือไม่ถูกต้อง ลองขอลิ้งใหม่จากคนที่ส่งให้"; }
+
+function tapGlobe() {
+  const g = $("globe");
+  g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
+  boost = 1;
+  if (n > 1) {
+    const p = $("photo"); p.style.opacity = 0;
+    setTimeout(() => { idx = (idx + 1) % n; p.onload = () => p.style.opacity = 1; p.src = photoUrl(idx); }, 350);
+  }
+}
+$("globe").addEventListener("click", tapGlobe);
+$("globe").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tapGlobe(); } });
+$("openCard").onclick = () => { $("cardBg").classList.add("on"); $("closeCard").focus(); };
+$("closeCard").onclick = () => $("cardBg").classList.remove("on");
+
+function snow() {
+  const c = $("snow"), x = c.getContext("2d");
+  const fit = () => { c.width = c.offsetWidth; c.height = c.offsetHeight; };
+  fit(); addEventListener("resize", fit);
+  const fl = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 2.5, s: .15 + Math.random() * .35 }));
+  (function tick() {
+    x.clearRect(0, 0, c.width, c.height); x.fillStyle = "rgba(255,255,255,.9)";
+    for (const f of fl) {
+      f.y += (f.s * (1 + boost * 5)) / 100; f.x += Math.sin(f.y * 9 + f.r) * (.0008 + boost * .004);
+      if (f.y > 1) { f.y = -.02; f.x = Math.random(); }
+      x.beginPath(); x.arc(f.x * c.width, f.y * c.height, f.r, 0, 6.3); x.fill();
+    }
+    boost *= .97;
+    requestAnimationFrame(tick);
+  })();
+}
+load();
+</script>
+</body>
+</html>
