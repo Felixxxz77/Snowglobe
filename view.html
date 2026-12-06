@@ -59,7 +59,7 @@ button:focus-visible,.globe-wrap:focus-visible{outline:3px solid #fff;outline-of
 
 <script>
 // ใส่ค่าชุดเดียวกับในไฟล์ index.html
-const CFG = { url: "https://skswioapoumlxcmobmas.supabase.co/rest/v1/", key: "sb_publishable_e1qK2REo8jRb30wANcsQtQ_ziGUzzBb" };
+const CFG = { url: "https://skswioapoumlxcmobmas.supabase.co", key: "sb_publishable_e1qK2REo8jRb30wANcsQtQ_ziGUzzBb" };
 const $ = id => document.getElementById(id);
 const id = new URLSearchParams(location.search).get("id");
 let n = 0, idx = 0, boost = 0;
@@ -92,8 +92,13 @@ function tapGlobe() {
   g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
   boost = 1;
   if (n > 1) {
-    const p = $("photo"); p.style.opacity = 0;
-    setTimeout(() => { idx = (idx + 1) % n; p.onload = () => p.style.opacity = 1; p.src = photoUrl(idx); }, 350);
+    const p = $("photo");
+    p.style.opacity = 0;
+    setTimeout(() => {
+      idx = (idx + 1) % n;
+      p.src = photoUrl(idx);
+      requestAnimationFrame(() => { p.style.opacity = 1; });
+    }, 350);
   }
 }
 $("globe").addEventListener("click", tapGlobe);
